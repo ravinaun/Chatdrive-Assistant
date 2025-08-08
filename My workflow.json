@@ -1,0 +1,375 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "whatsapp-incoming",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -80,
+        16
+      ],
+      "id": "23f909af-8857-4957-8681-bee98e1bb682",
+      "name": "ChatDrive - WhatsApp Listener",
+      "webhookId": "f3de0edd-74d9-44ed-84b6-0616a6ab7e69"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extract WhatsApp message body and sender number\n\nreturn [\n  {\n    json: {\n      message: $json[\"body\"][\"Body\"],\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\n      sender: $json[\"body\"][\"From\"]\n    }\n  }\n];\n\n\n\n\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        96,
+        16
+      ],
+      "id": "77a55345-9ff7-4e00-9ab3-cdc48f335354",
+      "name": "Parse Code"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "e5ffd3bd-1737-4633-8dde-673e89c8d482",
+                    "leftValue": "={{$json[\"message\"]}}\n",
+                    "rightValue": "LIST",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "95745cdb-c254-47a8-8800-8b3e63a2d1c3",
+                    "leftValue": "",
+                    "rightValue": "DELETE",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "d7f61539-32ff-4dfc-b2e0-689072f3c5bb",
+                    "leftValue": "",
+                    "rightValue": "MOVE",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "2841795a-41a1-4f98-ae9b-b44011adbb48",
+                    "leftValue": "",
+                    "rightValue": "SUMMARY",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        256,
+        -16
+      ],
+      "id": "c07ed788-40ce-49d0-8eb4-6d185dc0b119",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "returnAll": true,
+        "filter": {
+          "folderId": {
+            "__rl": true,
+            "value": "1Sd2Jso2jw5MMV5nZfIlNe9v9aVJjN5eK",
+            "mode": "id"
+          },
+          "whatToSearch": "all",
+          "includeTrashed": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        464,
+        -112
+      ],
+      "id": "69ff05e5-fadd-434b-baf8-431593927f13",
+      "name": "Search files and folders",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "1x76fWOkvKWzkEBS",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get sender from first item\nlet sender = items[0].json.sender || \"\";\n\n// Remove duplicate whatsapp: if present\nsender = sender.replace(/^whatsapp:/, \"\").trim();\n\n// Ensure it starts with +\nif (!sender.startsWith(\"+\")) {\n  sender = `+${sender}`;\n}\n\n// Add whatsapp: prefix for Twilio\nsender = `whatsapp:${sender}`;\n\n// Build file list\nconst files = items.map(item => `📄 ${item.json.name}`);\n\n// Return formatted output\nreturn [\n  {\n    json: {\n      message: `Here are your Drive files:\\n\\n${files.join('\\n')}`,\n      sender: sender\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1232,
+        -96
+      ],
+      "id": "6ef078bc-af8f-46ec-ac65-6b5edf2218e8",
+      "name": "Format File List"
+    },
+    {
+      "parameters": {
+        "from": "whatsapp:+14155238886",
+        "to": "={{ $node[\"Code\"].json.sender }}\n\n\n\n\n",
+        "toWhatsapp": true,
+        "message": "={{$json[\"message\"]}}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        1632,
+        -96
+      ],
+      "id": "ad9b65e8-27f0-4996-9187-6376bcfc1a4c",
+      "name": "Send an SMS/MMS/WhatsApp message",
+      "credentials": {
+        "twilioApi": {
+          "id": "05XuFcKqorVlQxBv",
+          "name": "Twilio account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Loop over input items and add a new field called 'myNewField' to the JSON of each one\n// Get all files from Input 1 (Google Drive search)\nconst driveResults = $input.all('main', 0);\n\n// Get sender from first item of Input 2 (WhatsApp)\nconst sender = $input.all('main', 1)[0].json.sender;\n\n// Return files with sender info added\nreturn driveResults.map(item => {\n  return {\n    json: {\n      ...item.json,\n      sender: sender\n    }\n  };\n});\n\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1008,
+        -80
+      ],
+      "id": "a44edd1d-dd94-4ef8-ab8f-c5341746f2ee",
+      "name": "Merge Sender Info",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineAll",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        720,
+        0
+      ],
+      "id": "c93155d2-d3ed-4c7e-a2ff-672042efe6ec",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Loop over input items and add a new field called 'myNewField' to the JSON of each one\nreturn [\n  {\n    json: {\n      message: $json.message,\n      sender: $json.sender\n        .replace(\"whatsapp:\", \"\")   // Remove extra whatsapp: if present\n        .replace(/\\s/g, \"\")         // Remove all whitespace\n        .replace(/\\n/g, \"\")         // Remove newline chars\n        .replace(/\\r/g, \"\")         // Remove carriage returns\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        -96
+      ],
+      "id": "b59fd7b2-c266-4631-9ca4-d257b577c26c",
+      "name": "Code"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "ChatDrive - WhatsApp Listener": {
+      "main": [
+        [
+          {
+            "node": "Parse Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Code": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Search files and folders",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Search files and folders",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Search files and folders",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Search files and folders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search files and folders": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format File List": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Sender Info": {
+      "main": [
+        [
+          {
+            "node": "Format File List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Merge Sender Info",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "Send an SMS/MMS/WhatsApp message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "f4728ea5-64d8-4e57-b7c4-0fa14ea68f63",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "b5ab1549cf420af1d36d5a04863481f515918a116649aa4a7cf6a52d8363af65"
+  },
+  "id": "SbKxgq3ExUp8alNY",
+  "tags": []
+}
